@@ -60,10 +60,19 @@ namespace GrammarNazi.Core.Services
                     HandleRequestException(requestException, githubIssueSection);
                     break;
 
+                case GeminiApiUnavailableException geminiApiUnavailableException:
+                    HandleGeminiApiUnavailableException(geminiApiUnavailableException);
+                    break;
+
                 default:
                     HandleGeneralException(exception, githubIssueSection);
                     break;
             }
+        }
+
+        private void HandleGeminiApiUnavailableException(GeminiApiUnavailableException geminiApiUnavailableException)
+        {
+            _logger.LogWarning(geminiApiUnavailableException, geminiApiUnavailableException.Message);
         }
 
         private void HandleRequestException(RequestException requestException, GithubIssueLabels githubIssueSection)

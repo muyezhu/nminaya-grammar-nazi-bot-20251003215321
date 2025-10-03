@@ -1,5 +1,6 @@
 ﻿using GrammarNazi.Core.Services;
 using GrammarNazi.Domain.Enums;
+using GrammarNazi.Domain.Exceptions;
 using GrammarNazi.Domain.Services;
 using LiteDB;
 using Microsoft.Extensions.Logging;
@@ -68,6 +69,31 @@ namespace GrammarNazi.Tests.Services
 
             // Verify CreateBugIssue was called
             githubServiceMock.Received().CreateBugIssue("Application Exception: Fatal test exception", exception, GithubIssueLabels.Telegram);
+        }
+
+        [Fact]
+        public void HandleException_GeminiApiUnavailableException_Should_LogWarning()
+        {
+            // Arrange
+            var loggerMock = Substitute.For<ILogger<CatchExceptionService>>();
+            var githubServiceMock = Substitute.For<IGithubService>();
+            var service = new CatchExceptionService(githubServiceMock, loggerMock);
+            var exception = new GeminiApiUnavailableException("Gemini API is unavailable");
+
+            // Act
+            service.HandleException(exception, GithubIssueLabels.None);
+
+            // Assert
+
+            // Verify LogWarning was called
+            var numberOfCalls = loggerMock.ReceivedCalls()
+                .Select(call => call.GetArguments())
+                .Count(callArguments => ((LogLevel)callArguments[0]).Equals(LogLevel.Warning));
+
+            Assert.Equal(1, numberOfCalls);
+
+            // Verify CreateBugIssue was never called
+            githubServiceMock.DidNotReceive().CreateBugIssue(Arg.Any<string>(), Arg.Any<Exception>(), Arg.Any<GithubIssueLabels>());
         }
     }
 }
