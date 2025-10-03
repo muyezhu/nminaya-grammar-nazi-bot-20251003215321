@@ -1,4 +1,4 @@
-﻿using Discord.Net;
+using Discord.Net;
 using GrammarNazi.Core.Extensions;
 using GrammarNazi.Domain.Enums;
 using GrammarNazi.Domain.Exceptions;
@@ -113,10 +113,21 @@ namespace GrammarNazi.Core.Services
 
         private void HandleHttpRequestException(HttpRequestException requestException, GithubIssueLabels githubIssueSection)
         {
-            if (requestException.StatusCode == HttpStatusCode.BadGateway)
+            // Handle known transient errors with warning logs instead of errors
+            switch (requestException.StatusCode)
             {
-                _logger.LogWarning(requestException, "Bad Gateway");
-                return;
+                case HttpStatusCode.BadGateway:
+                    _logger.LogWarning(requestException, "Bad Gateway - The server received an invalid response");
+                    return;
+                case HttpStatusCode.ServiceUnavailable:
+                    _logger.LogWarning(requestException, "Service Unavailable - The service is temporarily unavailable");
+                    return;
+                case HttpStatusCode.GatewayTimeout:
+                    _logger.LogWarning(requestException, "Gateway Timeout - The server did not receive a timely response");
+                    return;
+                case HttpStatusCode.TooManyRequests:
+                    _logger.LogWarning(requestException, "Too Many Requests - Rate limit exceeded");
+                    return;
             }
 
             HandleGeneralException(requestException, githubIssueSection);

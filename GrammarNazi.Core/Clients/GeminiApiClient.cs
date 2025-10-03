@@ -1,4 +1,4 @@
-﻿using GrammarNazi.Domain.Clients;
+using GrammarNazi.Domain.Clients;
 using GrammarNazi.Domain.Entities.GeminiAPI;
 using GrammarNazi.Domain.Entities.Settings;
 using Microsoft.Extensions.Options;
@@ -28,7 +28,21 @@ public class GeminiApiClient(IHttpClientFactory httpClientFactory, IOptions<Gemi
 
         if (response.StatusCode != HttpStatusCode.OK)
         {
-            throw new InvalidOperationException($"Unsuccessful Gemini API response {response.StatusCode}", new(await response.Content.ReadAsStringAsync()));
+            var responseContent = await response.Content.ReadAsStringAsync();
+            
+            // Throw HttpRequestException for service availability issues to enable proper retry/warning handling
+            if (response.StatusCode == HttpStatusCode.ServiceUnavailable 
+                || response.StatusCode == HttpStatusCode.TooManyRequests
+                || response.StatusCode == HttpStatusCode.GatewayTimeout
+                || response.StatusCode == HttpStatusCode.BadGateway)
+            {
+                throw new HttpRequestException($"Gemini API temporary issue: {response.StatusCode}", 
+                    new Exception(responseContent), 
+                    response.StatusCode);
+            }
+            
+            throw new InvalidOperationException($"Unsuccessful Gemini API response {response.StatusCode}", 
+                new Exception(responseContent));
         }
 
         var content = await response.Content.ReadAsStringAsync();
