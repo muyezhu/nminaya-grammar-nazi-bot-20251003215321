@@ -40,6 +40,10 @@ namespace GrammarNazi.Core.Services
                     HandleApiRequestException(apiRequestException);
                     break;
 
+                case ServiceUnavailableException serviceUnavailableException:
+                    HandleServiceUnavailableException(serviceUnavailableException);
+                    break;
+
                 case HttpRequestException httpRequestException:
                     HandleHttpRequestException(httpRequestException, githubIssueSection);
                     break;
@@ -64,6 +68,11 @@ namespace GrammarNazi.Core.Services
                     HandleGeneralException(exception, githubIssueSection);
                     break;
             }
+        }
+
+        private void HandleServiceUnavailableException(ServiceUnavailableException serviceUnavailableException)
+        {
+            _logger.LogWarning(serviceUnavailableException, serviceUnavailableException.Message);
         }
 
         private void HandleRequestException(RequestException requestException, GithubIssueLabels githubIssueSection)
