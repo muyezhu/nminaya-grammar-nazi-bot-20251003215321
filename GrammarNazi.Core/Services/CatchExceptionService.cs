@@ -56,6 +56,10 @@ namespace GrammarNazi.Core.Services
                     HandleTwitterException(twitterException, githubIssueSection);
                     break;
 
+                case ServiceUnavailableException serviceUnavailableException:
+                    HandleServiceUnavailableException(serviceUnavailableException, githubIssueSection);
+                    break;
+
                 case RequestException requestException:
                     HandleRequestException(requestException, githubIssueSection);
                     break;
@@ -64,6 +68,17 @@ namespace GrammarNazi.Core.Services
                     HandleGeneralException(exception, githubIssueSection);
                     break;
             }
+        }
+
+        private void HandleServiceUnavailableException(ServiceUnavailableException serviceUnavailableException, GithubIssueLabels githubIssueSection)
+        {
+            if (serviceUnavailableException.Message.ToLower().Contains("gemini"))
+            {
+                _logger.LogWarning(serviceUnavailableException, serviceUnavailableException.Message);
+                return;
+            }
+
+            HandleGeneralException(serviceUnavailableException, githubIssueSection);
         }
 
         private void HandleRequestException(RequestException requestException, GithubIssueLabels githubIssueSection)
@@ -90,7 +105,7 @@ namespace GrammarNazi.Core.Services
 
         private void HandleHttpException(HttpException httpException, GithubIssueLabels githubIssueSection)
         {
-            if (httpException.Message.ContainsAny("50013", "50001", "Forbidden", "160002") 
+            if (httpException.Message.ContainsAny("50013", "50001", "Forbidden", "160002")
                 || httpException.HttpCode == HttpStatusCode.BadRequest)
             {
                 _logger.LogWarning(httpException, httpException.Message);
@@ -131,7 +146,7 @@ namespace GrammarNazi.Core.Services
                 _logger.LogWarning(apiRequestException.Message);
                 return;
             }
-         
+
             _logger.LogError(apiRequestException, apiRequestException.Message);
         }
 

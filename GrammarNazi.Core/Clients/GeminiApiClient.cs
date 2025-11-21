@@ -1,4 +1,5 @@
 ﻿using GrammarNazi.Domain.Clients;
+using GrammarNazi.Domain.Exceptions;
 using GrammarNazi.Domain.Entities.GeminiAPI;
 using GrammarNazi.Domain.Entities.Settings;
 using Microsoft.Extensions.Options;
@@ -25,6 +26,11 @@ public class GeminiApiClient(IHttpClientFactory httpClientFactory, IOptions<Gemi
         };
 
         var response = await httpClient.SendAsync(request);
+
+        if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
+        {
+            throw new ServiceUnavailableException("Gemini API is unavailable");
+        }
 
         if (response.StatusCode != HttpStatusCode.OK)
         {
